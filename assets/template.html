@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[部署时替换] 斯坦星球讲座标题</title>
+<style>
+  :root {
+    /* ============ 斯坦星球品牌令牌 ============ */
+    /* 主色 */
+    --stan-blue: #1A3C96;
+    --stan-blue-l: #2E56C4;
+    --stan-blue-p: #EDF1FA;
+    --stan-blue-darkest: #0A1628;
+    /* 辅色 */
+    --stan-orange: #E87800;
+    --stan-orange-l: #FF9A2E;
+    --stan-orange-p: #FFF6ED;
+    /* 功能色 */
+    --stan-green: #7CB342;
+    --stan-red: #E53935;
+    /* 中性色 */
+    --stan-bg: #F5F7FB;
+    --stan-card: #FFFFFF;
+    --stan-txt: #111827;
+    --stan-txt2: #4B5563;
+    --stan-txt3: #9CA3AF;
+    --stan-bdr: #E5E7EB;
+    /* 字体 */
+    --stan-font: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, sans-serif;
+    --stan-mono: "Consolas", "SF Mono", "Cascadia Code", ui-monospace, monospace;
+    /* 字号 */
+    --stan-fs-hero: min(8vw, 14vh);
+    --stan-fs-h1: min(5vw, 9vh);
+    --stan-fs-h2: min(3.2vw, 6vh);
+    --stan-fs-body: max(14px, 1.3vw);
+    --stan-fs-small: max(11px, 0.9vw);
+    /* 间距 */
+    --stan-sp-xs: 8px;
+    --stan-sp-sm: 16px;
+    --stan-sp-md: 24px;
+    --stan-sp-lg: 40px;
+    --stan-sp-xl: 64px;
+    /* 圆角 */
+    --stan-radius: 20px;
+    --stan-radius-sm: 8px;
+    /* 安全区 */
+    --nav-safe: 6vh;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--stan-dark-bg, #0A1128);
+    font-family: var(--stan-font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============ Deck 容器 ============ */
+  #stan-deck {
+    position: fixed; inset: 0;
+    display: flex; flex-wrap: nowrap;
+    width: 10000vw; height: 100vh;
+    transition: transform 0.7s cubic-bezier(0.77, 0, 0.175, 1);
+    z-index: 10;
+    will-change: transform;
+  }
+
+  /* ============ Slide 基类 ============ */
+  .stan-slide {
+    width: 100vw; height: 100vh;
+    flex: 0 0 100vw;
+    position: relative;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .stan-canvas {
+    flex: 1;
+    display: flex; flex-direction: column;
+    padding: 5vh 5vw calc(5vh + var(--nav-safe));
+  }
+
+  /* ============ L01 · 封面 Hero ============ */
+  .stan-slide.hero-dark {
+    background: linear-gradient(135deg, #0A1628 0%, #122352 40%, #1A3C96 100%);
+    color: #fff;
+  }
+  .stan-slide.hero-dark .stan-hero-center {
+    flex: 1; display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    text-align: center; gap: 3vh;
+  }
+  .stan-hero-title {
+    font-family: var(--stan-font);
+    font-size: var(--stan-fs-hero);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .stan-hero-sub {
+    font-size: min(2vw, 3.6vh);
+    font-weight: 400;
+    opacity: 0.75;
+    max-width: 60ch;
+  }
+  .stan-hero-footer {
+    position: absolute; bottom: calc(var(--nav-safe) + 2vh); left: 5vw; right: 5vw;
+    display: flex; justify-content: space-between;
+    font-size: var(--stan-fs-small);
+    opacity: 0.55;
+  }
+
+  /* ============ L02 · 目录 TOC ============ */
+  .stan-slide.toc-light {
+    background: var(--stan-bg); color: var(--stan-txt);
+  }
+  .stan-toc-grid {
+    flex: 1; display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2vh 3vw;
+    align-content: center;
+  }
+  .stan-toc-item {
+    display: flex; align-items: center; gap: 1.5vw;
+    padding: 2vh 0;
+    border-bottom: 1px solid var(--stan-bdr);
+  }
+  .stan-toc-num {
+    font-size: min(4vw, 7vh);
+    font-weight: 800;
+    color: var(--stan-orange);
+    min-width: 3em;
+  }
+  .stan-toc-title {
+    font-size: min(2.2vw, 4vh);
+    font-weight: 600;
+    color: var(--stan-txt);
+  }
+
+  /* ============ L03 · 章节分隔（参考 PPT 橙色横幅款）============ */
+  .stan-slide.section-divider {
+    background: linear-gradient(135deg, #0A1628 0%, #122352 35%, #1A3C96 100%);
+    color: #fff;
+  }
+  .stan-slide.section-divider .stan-canvas {
+    justify-content: center;
+    gap: 4vh;
+    padding-top: 5vh;
+  }
+  /* STEM 图标装饰行 */
+  .stan-icon-strip {
+    display: flex; justify-content: center; align-items: center;
+    gap: 5vw;
+    opacity: 0.22;
+    flex-shrink: 0;
+  }
+  .stan-icon-strip svg {
+    width: min(4.5vw, 7vh);
+    height: min(4.5vw, 7vh);
+    fill: #fff;
+  }
+  /* 橙色大横幅 */
+  .stan-section-banner {
+    width: 100%;
+    background: var(--stan-orange);
+    display: flex; align-items: center;
+    gap: 3vw;
+    padding: 4vh 4vw;
+    flex-shrink: 0;
+  }
+  .stan-section-banner .stan-section-num {
+    font-size: min(12vw, 20vh);
+    font-weight: 900;
+    line-height: 0.85;
+    color: rgba(255,255,255,0.15);
+    flex-shrink: 0;
+    font-family: var(--stan-font);
+  }
+  .stan-section-banner .stan-section-title {
+    font-size: min(5vw, 9vh);
+    font-weight: 700;
+    line-height: 1.2;
+    flex: 1;
+    color: #fff;
+  }
+
+  /* ============ L04 · 正文单栏 ============ */
+  .stan-slide.content-single {
+    background: var(--stan-card); color: var(--stan-txt);
+  }
+  .stan-slide.content-split {
+    background: var(--stan-card); color: var(--stan-txt);
+  }
+  .stan-content-header {
+    display: flex; align-items: center; gap: var(--stan-sp-sm);
+    margin-bottom: var(--stan-sp-lg);
+  }
+  .stan-content-title {
+    font-size: var(--stan-fs-h2);
+    font-weight: 700;
+    color: var(--stan-blue);
+    line-height: 1.2;
+  }
+  .stan-content-body {
+    flex: 1;
+    font-size: var(--stan-fs-body);
+    line-height: 1.8;
+    color: var(--stan-txt2);
+  }
+  .stan-content-body ul {
+    list-style: none; padding: 0;
+  }
+  .stan-content-body li {
+    padding: 1.2vh 0; padding-left: 2em;
+    position: relative;
+    border-bottom: 1px solid var(--stan-bdr);
+  }
+  .stan-content-body li::before {
+    content: "";
+    position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 8px; height: 8px;
+    background: var(--stan-orange);
+    border-radius: 50%;
+  }
+  /* 分栏变体 */
+  .stan-split-container {
+    flex: 1; display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3vw; align-items: center;
+  }
+  .stan-split-left, .stan-split-right {
+    display: flex; flex-direction: column; gap: 2vh;
+  }
+
+  /* ============ L05 · 卡片网格 ============ */
+  .stan-slide.card-grid {
+    background: var(--stan-bg); color: var(--stan-txt);
+  }
+  .stan-grid-title {
+    font-size: var(--stan-fs-h2);
+    font-weight: 700;
+    color: var(--stan-blue);
+    margin-bottom: var(--stan-sp-lg);
+  }
+  .stan-card-container {
+    flex: 1; display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2vh 2vw;
+    align-content: center;
+  }
+  .stan-card-container.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .stan-card {
+    background: var(--stan-card);
+    border-radius: var(--stan-radius);
+    padding: 3vh 2vw;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    display: flex; flex-direction: column;
+    gap: 1.2vh;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stan-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+  }
+  .stan-card-icon {
+    font-size: min(3vw, 5vh);
+    margin-bottom: 0.5vh;
+  }
+  .stan-card h4 {
+    font-size: min(1.6vw, 3vh);
+    font-weight: 700;
+    color: var(--stan-blue);
+  }
+  .stan-card p {
+    font-size: var(--stan-fs-body);
+    color: var(--stan-txt2);
+    line-height: 1.6;
+  }
+
+  /* ============ L06 · 结束页 ============ */
+  .stan-slide.ending-dark {
+    background: linear-gradient(135deg, #0A1628 0%, #122352 40%, #1A3C96 100%);
+    color: #fff;
+  }
+  .stan-ending-center {
+    flex: 1; display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    text-align: center; gap: 3vh;
+  }
+  .stan-ending-title { font-size: var(--stan-fs-h1); font-weight: 700; }
+  .stan-ending-sub { font-size: min(2vw, 3.6vh); opacity: 0.7; }
+
+  /* ============ Chrome 顶部栏 ============ */
+  .stan-chrome {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    font-size: var(--stan-fs-small);
+    opacity: 0.6;
+    margin-bottom: var(--stan-sp-lg);
+    letter-spacing: 0.05em;
+  }
+  .stan-chrome .stan-brand {
+    font-weight: 700;
+    opacity: 0.9;
+  }
+
+  /* ============ 底部导航 ============ */
+  .stan-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: var(--nav-safe);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 5vw;
+    background: rgba(10, 22, 40, 0.92);
+    backdrop-filter: blur(12px);
+    color: rgba(255,255,255,0.7);
+    font-size: var(--stan-fs-small);
+    z-index: 50;
+  }
+  .stan-nav-chapter { font-weight: 600; }
+  .stan-nav-dots { letter-spacing: 0.3em; }
+  .stan-nav-hint { opacity: 0.5; }
+
+  /* ============ 通用组件 ============ */
+  .accent-bar {
+    width: 60px; height: 4px;
+    background: var(--stan-orange);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .stan-highlight {
+    background: var(--stan-orange-p);
+    color: var(--stan-orange);
+    padding: 0 0.3em;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .stan-tag {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: var(--stan-radius-sm);
+    font-size: var(--stan-fs-small);
+    font-weight: 600;
+  }
+  .stan-tag.blue { background: var(--stan-blue-p); color: var(--stan-blue); }
+  .stan-tag.orange { background: var(--stan-orange-p); color: var(--stan-orange); }
+  .stan-page-num {
+    font-family: var(--stan-mono);
+    opacity: 0.5;
+  }
+
+  /* ============ 进入动画 ============ */
+  .stan-slide [data-anim] {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  /* ============ ESC 索引 ============ */
+  #stan-overview {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(10, 22, 40, 0.96);
+    backdrop-filter: blur(16px);
+    display: none;
+    overflow-y: auto;
+    padding: 4vh 4vw;
+  }
+  #stan-overview .ov-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2vh 1.6vw;
+    max-width: 90vw;
+    margin: 0 auto;
+  }
+  #stan-overview .ov-card {
+    cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.12);
+    transition: border-color 0.2s;
+  }
+  #stan-overview .ov-card:hover { border-color: var(--stan-orange); }
+  #stan-overview .ov-card.active { border-color: var(--stan-orange); }
+  #stan-overview .ov-thumb {
+    width: 100%;
+    aspect-ratio: 16/9;
+    position: relative;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  #stan-overview .ov-thumb .thumb-clone {
+    width: 100vw; height: 100vh;
+    transform: scale(0.22);
+    transform-origin: top left;
+    position: absolute; top: 0; left: 0;
+    pointer-events: none;
+  }
+  #stan-overview .ov-label {
+    padding: 6px 10px;
+    font-family: var(--stan-mono);
+    font-size: 11px;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+
+<div id="stan-deck">
+  <!-- =============================================================== -->
+  <!--  SLIDES 插入区 · 在此填充 <section class="stan-slide ...">  -->
+  <!--  =============================================================== -->
+  <!-- SLIDES_HERE -->
+</div>
+
+<!-- 底部导航 -->
+<div class="stan-nav">
+  <span class="stan-nav-chapter" id="stan-chapter">斯坦星球</span>
+  <span class="stan-nav-dots" id="stan-dots">● ○ ○ ○</span>
+  <span class="stan-nav-hint">← → 翻页 · ESC 索引</span>
+</div>
+
+<!-- ESC 索引容器 -->
+<div id="stan-overview"></div>
+
+<script>
+/* ============== Deck 引擎 ============== */
+(function(){
+  const deck = document.getElementById('stan-deck');
+  const slides = deck ? [...deck.querySelectorAll('.stan-slide')] : [];
+  const total = slides.length;
+  if (!total) return;
+
+  let idx = 0;
+  let lock = false;
+
+  /* Dots */
+  const dotsEl = document.getElementById('stan-dots');
+  function updateDots() {
+    if (!dotsEl) return;
+    dotsEl.textContent = slides.map((_,i) => i === idx ? '●' : '○').join(' ');
+  }
+
+  /* Chapter name */
+  const chapterEl = document.getElementById('stan-chapter');
+  function updateChapter() {
+    if (!chapterEl) return;
+    const s = slides[idx];
+    const title = s.querySelector('h1,h2,h3,.stan-section-title,.stan-content-title');
+    chapterEl.textContent = title ? title.textContent.slice(0, 20) : '斯坦星球';
+  }
+
+  function go(n) {
+    if (lock || !total) return;
+    n = Math.max(0, Math.min(total - 1, n));
+    idx = n;
+    deck.style.transform = `translateX(${-idx * 100}vw)`;
+    updateDots();
+    updateChapter();
+    animateIn(slides[idx]);
+    lock = true;
+    setTimeout(() => lock = false, 700);
+  }
+
+  /* ======= 入场动画 ======= */
+  function animateIn(slide) {
+    const items = [...slide.querySelectorAll('[data-anim]')];
+    /* Reset */
+    items.forEach(el => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(20px)';
+    });
+    /* Staggered reveal */
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        items.forEach((el, i) => {
+          el.style.transition = `opacity 0.5s ${i * 0.08}s ease-out, transform 0.5s ${i * 0.08}s ease-out`;
+          el.style.opacity = '1';
+          el.style.transform = 'translateY(0)';
+        });
+      });
+    });
+  }
+
+  /* ======= 键盘 ======= */
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); toggleOverview(); return; }
+    if (overviewOn) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(idx + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+    if (e.key === 'Home') { e.preventDefault(); go(0); }
+    if (e.key === 'End') { e.preventDefault(); go(total - 1); }
+    if (e.key === 'f' || e.key === 'F') { /* Fullscreen */ e.preventDefault(); try { document.documentElement.requestFullscreen?.() } catch(_){}; }
+  });
+
+  /* ======= 滚轮 ======= */
+  let wheelTO = null, wheelAcc = 0;
+  addEventListener('wheel', e => {
+    wheelAcc += e.deltaY + e.deltaX;
+    if (Math.abs(wheelAcc) > 60) {
+      go(idx + (wheelAcc > 0 ? 1 : -1));
+      wheelAcc = 0;
+    }
+    clearTimeout(wheelTO);
+    wheelTO = setTimeout(() => wheelAcc = 0, 150);
+  }, { passive: true });
+
+  /* ======= 触屏 ======= */
+  let tx = 0, ty = 0;
+  addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - tx;
+    const dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  /* ======= ESC 索引视图 ======= */
+  let overviewOn = false;
+  const ov = document.getElementById('stan-overview');
+
+  function buildOverview() {
+    ov.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'ov-grid';
+    slides.forEach((s, i) => {
+      const card = document.createElement('div');
+      card.className = 'ov-card' + (i === idx ? ' active' : '');
+      const wrap = document.createElement('div');
+      wrap.className = 'ov-thumb';
+      const clone = s.cloneNode(true);
+      clone.className = 'stan-slide thumb-clone';
+      /* 移除所有动画 */
+      clone.querySelectorAll('[data-anim]').forEach(el => {
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+        el.style.transition = 'none';
+      });
+      wrap.appendChild(clone);
+      const label = document.createElement('div');
+      label.className = 'ov-label';
+      label.textContent = `${i + 1} / ${total}`;
+      card.appendChild(wrap);
+      card.appendChild(label);
+      card.onclick = () => { toggleOverview(); go(i); };
+      grid.appendChild(card);
+    });
+    ov.appendChild(grid);
+  }
+
+  function toggleOverview() {
+    overviewOn = !overviewOn;
+    if (overviewOn) { buildOverview(); ov.style.display = 'block'; }
+    else { ov.style.display = 'none'; }
+  }
+
+  /* ======= 初始渲染 ======= */
+  go(0);
+})();
+</script>
+
+</body>
+</html>
